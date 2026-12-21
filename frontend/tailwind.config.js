@@ -1,3 +1,4 @@
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -11,6 +12,9 @@ export default {
         silver: '#E6EAF2',
         page: '#F6F8FC',
         muted: '#4A5A7A',
+        success: '#16A34A',
+        warning: '#F59E0B',
+        danger: '#DC2626',
       },
       fontFamily: {
         heading: ['Poppins', 'system-ui', 'sans-serif'],
