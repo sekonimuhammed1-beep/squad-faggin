@@ -73,9 +73,8 @@ export default function Login() {
         return;
       }
 
-      setStatus(
-        'Login successful. Your business is registered. The dashboard screen is not connected yet.'
-      );
+      navigate('/dashboard');
+      return;
     } catch (error) {
       setStatus(error.message || 'Login failed. Please try again.');
     } finally {
