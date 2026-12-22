@@ -5,6 +5,7 @@ import Logo from '../../components/branding/Logo.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import { apiRequest } from '../../lib/api.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,7 +33,8 @@ const BUSINESS_CATEGORIES = [
 export default function BusinessOnboarding() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
-  const [validated, setValidated] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState(null);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -47,7 +49,7 @@ export default function BusinessOnboarding() {
       [name]: undefined,
     }));
 
-    setValidated(false);
+    setStatus(null);
   };
 
   const validateForm = () => {
@@ -67,16 +69,55 @@ export default function BusinessOnboarding() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
+    if (loading) return;
+
     if (!validateForm()) {
-      setValidated(false);
+      setStatus(null);
       return;
     }
 
-    // Backend submission will be connected in the next stage.
-    setValidated(true);
+    setLoading(true);
+    setStatus(null);
+
+    const payload = {
+      name: form.name.trim(),
+      category: form.category.trim(),
+      phone: form.phone.trim(),
+      email: form.email.trim().toLowerCase(),
+      address: form.address.trim(),
+      description: form.description.trim(),
+    };
+
+    // Send only optional fields that contain values.
+    Object.keys(payload).forEach((key) => {
+      if (key !== 'name' && !payload[key]) {
+        delete payload[key];
+      }
+    });
+
+    try {
+      await apiRequest('/business', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      setStatus({
+        type: 'success',
+        message:
+          'Your business profile has been saved successfully. Your account setup is complete.',
+      });
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message:
+          error.message || 'Unable to save your business details. Please try again.',
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -269,13 +310,17 @@ export default function BusinessOnboarding() {
                   />
                 </div>
 
-                {validated && (
+                {status && (
                   <div
                     role="status"
-                    className="rounded-lg border border-success/30 bg-success/5 p-3 font-body text-sm text-success"
+                    aria-live="polite"
+                    className={`rounded-lg border p-3 font-body text-sm ${
+                      status.type === 'success'
+                        ? 'border-success/30 bg-success/5 text-success'
+                        : 'border-danger/30 bg-danger/5 text-danger'
+                    }`}
                   >
-                    Your business details passed validation. Backend
-                    submission will be connected next.
+                    {status.message}
                   </div>
                 )}
 
@@ -285,9 +330,10 @@ export default function BusinessOnboarding() {
                     variant="primary"
                     size="lg"
                     className="w-full"
+                    disabled={loading}
                   >
-                    Continue
-                    <span aria-hidden="true">→</span>
+                    {loading ? 'Saving business...' : 'Continue'}
+                    {!loading && <span aria-hidden="true">→</span>}
                   </Button>
 
                   <p className="mt-3 text-center font-body text-xs text-muted">
