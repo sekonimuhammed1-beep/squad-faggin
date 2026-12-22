@@ -1,23 +1,33 @@
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Logo from '../../components/branding/Logo.jsx';
+import {
+  apiRequest,
+  setAccessToken,
+  clearAccessToken,
+} from '../../lib/api.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState({});
-  const [showValidMessage, setShowValidMessage] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState('');
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+
+    if (loading) return;
 
     const nextErrors = {};
 
@@ -32,35 +42,63 @@ export default function Login() {
     }
 
     setErrors(nextErrors);
-    setShowValidMessage(Object.keys(nextErrors).length === 0);
+    setStatus('');
+
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setLoading(true);
+
+    try {
+      const data = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+
+      setAccessToken(data.access_token);
+
+      let currentUser;
+
+      try {
+        currentUser = await apiRequest('/auth/me');
+      } catch (error) {
+        clearAccessToken();
+        throw error;
+      }
+
+      if (!currentUser.business) {
+        navigate('/onboarding');
+        return;
+      }
+
+      setStatus(
+        'Login successful. Your business is registered. The dashboard screen is not connected yet.'
+      );
+    } catch (error) {
+      setStatus(error.message || 'Login failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleEmailChange = (event) => {
     setEmail(event.target.value);
-    if (errors.email) {
-      setErrors((prev) => ({ ...prev, email: undefined }));
-    }
-    if (showValidMessage) {
-      setShowValidMessage(false);
-    }
+    setErrors((prev) => ({ ...prev, email: undefined }));
+    setStatus('');
   };
 
   const handlePasswordChange = (event) => {
     setPassword(event.target.value);
-    if (errors.password) {
-      setErrors((prev) => ({ ...prev, password: undefined }));
-    }
-    if (showValidMessage) {
-      setShowValidMessage(false);
-    }
+    setErrors((prev) => ({ ...prev, password: undefined }));
+    setStatus('');
   };
 
   return (
     <main className="bg-page lg:grid lg:grid-cols-2">
-      {/* Left column: form */}
       <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
         <div className="w-full max-w-sm">
-          {/* Mobile-only brand mark */}
           <div className="mb-8 flex justify-center lg:hidden">
             <Logo variant="full" surface="light" size="md" />
           </div>
@@ -68,6 +106,7 @@ export default function Login() {
           <h1 className="font-heading text-2xl font-bold text-navy sm:text-3xl">
             Welcome back
           </h1>
+
           <p className="mt-2 font-body text-sm text-muted">
             Log in to your Ọja IQ account
           </p>
@@ -101,18 +140,23 @@ export default function Login() {
               onChange={(event) => setRemember(event.target.checked)}
             />
 
-            {showValidMessage && (
+            {status && (
               <p
                 role="status"
+                aria-live="polite"
                 className="rounded-lg border border-silver bg-silver/40 p-3 font-body text-sm text-navy"
               >
-                Your details are valid. Login will be available once backend
-                integration is complete.
+                {status}
               </p>
             )}
 
-            <Button type="submit" variant="primary" className="w-full">
-              Log in
+            <Button
+              type="submit"
+              variant="primary"
+              className="w-full"
+              disabled={loading}
+            >
+              {loading ? 'Logging in...' : 'Log in'}
             </Button>
           </form>
 
@@ -128,7 +172,6 @@ export default function Login() {
         </div>
       </div>
 
-      {/* Right column: brand panel */}
       <div className="hidden items-center justify-center bg-navy p-8 lg:flex">
         <div className="flex max-w-sm flex-col items-center text-center">
           <Logo variant="full" surface="dark" size="lg" />
