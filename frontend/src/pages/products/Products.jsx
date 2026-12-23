@@ -47,12 +47,7 @@ function normalizeProduct(product) {
   return {
     ...product,
     price: Number(product.selling_price || 0),
-    stock: Number(
-      inventory.quantity ??
-      inventory.current_quantity ??
-      inventory.stock_quantity ??
-      0
-    ),
+    stock: Number(inventory.quantity_on_hand ?? 0),
     reorderLevel: Number(product.reorder_level || 0),
     sku: product.sku || 'No SKU',
     category: product.category || 'Uncategorized',
