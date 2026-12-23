@@ -1,6 +1,6 @@
 
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   PackageCheck,
   PackageX,
+  Pencil,
 } from 'lucide-react';
 
 import Card from '../../components/ui/Card.jsx';
@@ -35,7 +36,7 @@ const NAV_ITEMS = [
 ];
 
 // Preview data only. Replace with verified API data
-// once the backend response structure is confirmed.
+// when the products GET endpoint is integrated.
 const DEMO_PRODUCTS = [
   {
     id: 'P001',
@@ -112,7 +113,7 @@ const DEMO_PRODUCTS = [
 ];
 
 function formatNaira(amount) {
-  return `₦${amount.toLocaleString('en-NG')}`;
+  return `₦${Number(amount).toLocaleString('en-NG')}`;
 }
 
 function getStockStatus(product) {
@@ -239,6 +240,13 @@ function ProductRow({ product }) {
       <td className="px-4 py-4">
         <StockBadge product={product} />
       </td>
+
+      <td className="px-4 py-4">
+        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+          <Pencil size={14} />
+          Preview only
+        </span>
+      </td>
     </tr>
   );
 }
@@ -274,17 +282,21 @@ function ProductMobileCard({ product }) {
           </p>
         </div>
       </div>
+
+      <p className="mt-3 border-t border-silver pt-3 text-xs text-muted">
+        Demo product — editing becomes available after live catalogue integration.
+      </p>
     </Card>
   );
 }
 
 export default function Products() {
+  const navigate = useNavigate();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All categories');
   const [stockFilter, setStockFilter] = useState('All');
-
-  const [notice, setNotice] = useState('');
 
   const categories = [
     'All categories',
@@ -292,9 +304,11 @@ export default function Products() {
   ];
 
   const filteredProducts = DEMO_PRODUCTS.filter((product) => {
+    const searchTerm = search.toLowerCase();
+
     const matchesSearch =
-      product.name.toLowerCase().includes(search.toLowerCase()) ||
-      product.sku.toLowerCase().includes(search.toLowerCase());
+      product.name.toLowerCase().includes(searchTerm) ||
+      product.sku.toLowerCase().includes(searchTerm);
 
     const matchesCategory =
       category === 'All categories' || product.category === category;
@@ -384,11 +398,7 @@ export default function Products() {
               <Button
                 variant="primary"
                 size="md"
-                onClick={() =>
-                  setNotice(
-                    'The Add/Edit Product screen is the next implementation stage.'
-                  )
-                }
+                onClick={() => navigate('/products/new')}
               >
                 <Plus size={17} aria-hidden="true" />
                 Add product
@@ -397,19 +407,11 @@ export default function Products() {
 
             <div className="rounded-lg border border-brand/20 bg-brand/5 px-4 py-3">
               <p className="font-body text-xs leading-5 text-navy">
-                Preview mode: the products below are sample data. They are not
-                connected to your business database yet.
+                Preview mode: the products below are sample data. New products
+                can be submitted through the product form, but this catalogue
+                has not yet been connected to live database records.
               </p>
             </div>
-
-            {notice && (
-              <div
-                role="status"
-                className="rounded-lg border border-brand/20 bg-white px-4 py-3 font-body text-sm text-navy"
-              >
-                {notice}
-              </div>
-            )}
 
             <section
               aria-label="Product summary"
@@ -461,7 +463,11 @@ export default function Products() {
 
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <div className="flex items-center gap-2">
-                    <Filter size={16} className="text-muted" aria-hidden="true" />
+                    <Filter
+                      size={16}
+                      className="text-muted"
+                      aria-hidden="true"
+                    />
 
                     <select
                       value={category}
@@ -542,7 +548,7 @@ export default function Products() {
 
                   <Card className="hidden overflow-hidden md:block">
                     <div className="overflow-x-auto">
-                      <table className="w-full min-w-[760px] text-left">
+                      <table className="w-full min-w-[850px] text-left">
                         <thead className="bg-page">
                           <tr className="font-body text-xs uppercase tracking-wide text-muted">
                             <th className="px-4 py-3 font-semibold">Product</th>
@@ -550,6 +556,7 @@ export default function Products() {
                             <th className="px-4 py-3 font-semibold">Price</th>
                             <th className="px-4 py-3 font-semibold">Stock</th>
                             <th className="px-4 py-3 font-semibold">Status</th>
+                            <th className="px-4 py-3 font-semibold">Action</th>
                           </tr>
                         </thead>
 
