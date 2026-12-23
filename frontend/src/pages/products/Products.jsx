@@ -1,6 +1,6 @@
 
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Package,
@@ -15,15 +15,16 @@ import {
   Search,
   Filter,
   AlertTriangle,
-  PackageCheck,
   PackageX,
   Pencil,
+  RefreshCw,
 } from 'lucide-react';
 
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Logo from '../../components/branding/Logo.jsx';
+import { apiRequest } from '../../lib/api.js';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,89 +36,31 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-// Preview data only. Replace with verified API data
-// when the products GET endpoint is integrated.
-const DEMO_PRODUCTS = [
-  {
-    id: 'P001',
-    name: 'Indomie Instant Noodles',
-    sku: 'IND-001',
-    category: 'Food & Groceries',
-    price: 900,
-    stock: 12,
-    reorderLevel: 30,
-  },
-  {
-    id: 'P002',
-    name: 'Peak Milk Powder 400g',
-    sku: 'PMK-002',
-    category: 'Food & Groceries',
-    price: 4500,
-    stock: 4,
-    reorderLevel: 15,
-  },
-  {
-    id: 'P003',
-    name: 'Golden Penny Semovita 2kg',
-    sku: 'GPS-003',
-    category: 'Food & Groceries',
-    price: 3800,
-    stock: 45,
-    reorderLevel: 20,
-  },
-  {
-    id: 'P004',
-    name: 'Coca-Cola 50cl',
-    sku: 'COC-004',
-    category: 'Drinks',
-    price: 500,
-    stock: 8,
-    reorderLevel: 25,
-  },
-  {
-    id: 'P005',
-    name: 'Power Oil 1L',
-    sku: 'PO-005',
-    category: 'Household',
-    price: 3200,
-    stock: 0,
-    reorderLevel: 10,
-  },
-  {
-    id: 'P006',
-    name: 'Dettol Antiseptic 250ml',
-    sku: 'DET-006',
-    category: 'Personal Care',
-    price: 2800,
-    stock: 32,
-    reorderLevel: 10,
-  },
-  {
-    id: 'P007',
-    name: 'Golden Morn 500g',
-    sku: 'GM-007',
-    category: 'Food & Groceries',
-    price: 4200,
-    stock: 18,
-    reorderLevel: 12,
-  },
-  {
-    id: 'P008',
-    name: 'Eva Water 75cl',
-    sku: 'EVA-008',
-    category: 'Drinks',
-    price: 450,
-    stock: 6,
-    reorderLevel: 20,
-  },
-];
-
 function formatNaira(amount) {
-  return `₦${Number(amount).toLocaleString('en-NG')}`;
+  return `₦${Number(amount || 0).toLocaleString('en-NG')}`;
+}
+
+// Backend product responses include an inventory object.
+function normalizeProduct(product) {
+  const inventory = product.inventory || {};
+
+  return {
+    ...product,
+    price: Number(product.selling_price || 0),
+    stock: Number(
+      inventory.quantity ??
+      inventory.current_quantity ??
+      inventory.stock_quantity ??
+      0
+    ),
+    reorderLevel: Number(product.reorder_level || 0),
+    sku: product.sku || 'No SKU',
+    category: product.category || 'Uncategorized',
+  };
 }
 
 function getStockStatus(product) {
-  if (product.stock === 0) return 'out';
+  if (product.stock <= 0) return 'out';
   if (product.stock <= product.reorderLevel) return 'low';
   return 'healthy';
 }
@@ -213,7 +156,7 @@ function SummaryCard({ title, value, description, icon: Icon, tone }) {
   );
 }
 
-function ProductRow({ product }) {
+function ProductRow({ product, onEdit }) {
   return (
     <tr className="border-b border-silver last:border-0 hover:bg-page/70">
       <td className="px-4 py-4">
@@ -234,7 +177,7 @@ function ProductRow({ product }) {
       </td>
 
       <td className="px-4 py-4 font-body text-sm text-navy">
-        {product.stock}
+        {product.stock} {product.unit || 'units'}
       </td>
 
       <td className="px-4 py-4">
@@ -242,16 +185,21 @@ function ProductRow({ product }) {
       </td>
 
       <td className="px-4 py-4">
-        <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+        <button
+          type="button"
+          onClick={() => onEdit(product.id)}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-brand hover:bg-brand/10"
+          aria-label={`Edit ${product.name}`}
+        >
           <Pencil size={14} />
-          Preview only
-        </span>
+          Edit
+        </button>
       </td>
     </tr>
   );
 }
 
-function ProductMobileCard({ product }) {
+function ProductMobileCard({ product, onEdit }) {
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
@@ -278,61 +226,122 @@ function ProductMobileCard({ product }) {
         <div>
           <p className="font-body text-xs text-muted">Available stock</p>
           <p className="mt-1 font-heading text-sm font-semibold text-navy">
-            {product.stock} units
+            {product.stock} {product.unit || 'units'}
           </p>
         </div>
       </div>
 
-      <p className="mt-3 border-t border-silver pt-3 text-xs text-muted">
-        Demo product — editing becomes available after live catalogue integration.
-      </p>
+      <button
+        type="button"
+        onClick={() => onEdit(product.id)}
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-silver py-2.5 font-body text-sm font-medium text-brand hover:bg-brand/5"
+      >
+        <Pencil size={15} />
+        Edit product
+      </button>
     </Card>
   );
 }
 
 export default function Products() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All categories');
   const [stockFilter, setStockFilter] = useState('All');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const categories = [
-    'All categories',
-    ...new Set(DEMO_PRODUCTS.map((product) => product.category)),
-  ];
+  const [successMessage, setSuccessMessage] = useState(
+    location.state?.successMessage || ''
+  );
 
-  const filteredProducts = DEMO_PRODUCTS.filter((product) => {
-    const searchTerm = search.toLowerCase();
+  async function loadProducts() {
+    setLoading(true);
+    setError('');
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(searchTerm) ||
-      product.sku.toLowerCase().includes(searchTerm);
+    try {
+      const result = await apiRequest('/products');
 
-    const matchesCategory =
-      category === 'All categories' || product.category === category;
+      if (!Array.isArray(result)) {
+        throw new Error('The server returned an unexpected products response.');
+      }
 
-    const status = getStockStatus(product);
+      setProducts(result.map(normalizeProduct));
+    } catch (err) {
+      setError(err.message || 'Unable to load products.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
-    const matchesStock =
-      stockFilter === 'All' ||
-      (stockFilter === 'In stock' && status === 'healthy') ||
-      (stockFilter === 'Low stock' && status === 'low') ||
-      (stockFilter === 'Out of stock' && status === 'out');
+  useEffect(() => {
+    loadProducts();
+  }, []);
 
-    return matchesSearch && matchesCategory && matchesStock;
-  });
+  useEffect(() => {
+    if (!successMessage) return undefined;
 
-  const lowStockCount = DEMO_PRODUCTS.filter(
+    const timeout = setTimeout(() => {
+      setSuccessMessage('');
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      });
+    }, 5000);
+
+    return () => clearTimeout(timeout);
+  }, [successMessage, navigate, location.pathname]);
+
+  const categories = useMemo(
+    () => [
+      'All categories',
+      ...new Set(products.map((product) => product.category)),
+    ],
+    [products]
+  );
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((product) => {
+      const searchTerm = search.toLowerCase();
+
+      const matchesSearch =
+        product.name.toLowerCase().includes(searchTerm) ||
+        product.sku.toLowerCase().includes(searchTerm) ||
+        product.category.toLowerCase().includes(searchTerm);
+
+      const matchesCategory =
+        category === 'All categories' ||
+        product.category === category;
+
+      const status = getStockStatus(product);
+
+      const matchesStock =
+        stockFilter === 'All' ||
+        (stockFilter === 'In stock' && status === 'healthy') ||
+        (stockFilter === 'Low stock' && status === 'low') ||
+        (stockFilter === 'Out of stock' && status === 'out');
+
+      return matchesSearch && matchesCategory && matchesStock;
+    });
+  }, [products, search, category, stockFilter]);
+
+  const lowStockCount = products.filter(
     (product) => getStockStatus(product) === 'low'
   ).length;
 
-  const outOfStockCount = DEMO_PRODUCTS.filter(
+  const outOfStockCount = products.filter(
     (product) => getStockStatus(product) === 'out'
   ).length;
 
   const closeSidebar = () => setSidebarOpen(false);
+
+  function editProduct(id) {
+    navigate(`/products/${id}/edit`);
+  }
 
   return (
     <div className="min-h-screen bg-page">
@@ -405,13 +414,14 @@ export default function Products() {
               </Button>
             </header>
 
-            <div className="rounded-lg border border-brand/20 bg-brand/5 px-4 py-3">
-              <p className="font-body text-xs leading-5 text-navy">
-                Preview mode: the products below are sample data. New products
-                can be submitted through the product form, but this catalogue
-                has not yet been connected to live database records.
-              </p>
-            </div>
+            {successMessage && (
+              <div
+                role="status"
+                className="rounded-lg border border-success/20 bg-success/5 px-4 py-3 font-body text-sm text-success"
+              >
+                {successMessage}
+              </div>
+            )}
 
             <section
               aria-label="Product summary"
@@ -419,8 +429,8 @@ export default function Products() {
             >
               <SummaryCard
                 title="Total products"
-                value={DEMO_PRODUCTS.length}
-                description="Products in this preview"
+                value={products.length}
+                description="Products in your catalogue"
                 icon={Package}
                 tone="blue"
               />
@@ -463,11 +473,7 @@ export default function Products() {
 
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <div className="flex items-center gap-2">
-                    <Filter
-                      size={16}
-                      className="text-muted"
-                      aria-hidden="true"
-                    />
+                    <Filter size={16} className="text-muted" />
 
                     <select
                       value={category}
@@ -503,7 +509,7 @@ export default function Products() {
                   <span className="font-semibold text-navy">
                     {filteredProducts.length}
                   </span>{' '}
-                  of {DEMO_PRODUCTS.length} products
+                  of {products.length} products
                 </p>
 
                 <button
@@ -520,60 +526,104 @@ export default function Products() {
               </div>
             </Card>
 
-            <section aria-label="Product list">
-              {filteredProducts.length === 0 ? (
-                <Card className="px-5 py-12 text-center">
-                  <PackageCheck
-                    size={32}
-                    className="mx-auto text-muted"
-                    aria-hidden="true"
-                  />
-                  <h2 className="mt-3 font-heading text-base font-semibold text-navy">
-                    No products found
-                  </h2>
-                  <p className="mt-1 font-body text-sm text-muted">
-                    Try changing your search or filters.
-                  </p>
-                </Card>
-              ) : (
-                <>
-                  <div className="space-y-3 md:hidden">
-                    {filteredProducts.map((product) => (
-                      <ProductMobileCard
-                        key={product.id}
-                        product={product}
-                      />
-                    ))}
+            {loading ? (
+              <Card className="px-5 py-12 text-center">
+                <RefreshCw
+                  size={25}
+                  className="mx-auto animate-spin text-brand"
+                />
+                <p className="mt-3 font-body text-sm text-muted">
+                  Loading your products...
+                </p>
+              </Card>
+            ) : error ? (
+              <Card className="px-5 py-10 text-center">
+                <AlertTriangle
+                  size={30}
+                  className="mx-auto text-danger"
+                />
+                <h2 className="mt-3 font-heading text-base font-semibold text-navy">
+                  Could not load products
+                </h2>
+                <p role="alert" className="mt-2 font-body text-sm text-danger">
+                  {error}
+                </p>
+                <div className="mt-5">
+                  <Button variant="primary" onClick={loadProducts}>
+                    <RefreshCw size={16} />
+                    Try again
+                  </Button>
+                </div>
+              </Card>
+            ) : products.length === 0 ? (
+              <Card className="px-5 py-12 text-center">
+                <Package size={32} className="mx-auto text-muted" />
+                <h2 className="mt-3 font-heading text-base font-semibold text-navy">
+                  Your catalogue is empty
+                </h2>
+                <p className="mt-1 font-body text-sm text-muted">
+                  Add your first product to start managing your inventory.
+                </p>
+                <div className="mt-5">
+                  <Button
+                    variant="primary"
+                    onClick={() => navigate('/products/new')}
+                  >
+                    <Plus size={16} />
+                    Add your first product
+                  </Button>
+                </div>
+              </Card>
+            ) : filteredProducts.length === 0 ? (
+              <Card className="px-5 py-12 text-center">
+                <Package size={32} className="mx-auto text-muted" />
+                <h2 className="mt-3 font-heading text-base font-semibold text-navy">
+                  No matching products
+                </h2>
+                <p className="mt-1 font-body text-sm text-muted">
+                  Try changing your search or filters.
+                </p>
+              </Card>
+            ) : (
+              <section aria-label="Product list">
+                <div className="space-y-3 md:hidden">
+                  {filteredProducts.map((product) => (
+                    <ProductMobileCard
+                      key={product.id}
+                      product={product}
+                      onEdit={editProduct}
+                    />
+                  ))}
+                </div>
+
+                <Card className="hidden overflow-hidden md:block">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[850px] text-left">
+                      <thead className="bg-page">
+                        <tr className="font-body text-xs uppercase tracking-wide text-muted">
+                          <th className="px-4 py-3 font-semibold">Product</th>
+                          <th className="px-4 py-3 font-semibold">Category</th>
+                          <th className="px-4 py-3 font-semibold">Price</th>
+                          <th className="px-4 py-3 font-semibold">Stock</th>
+                          <th className="px-4 py-3 font-semibold">Status</th>
+                          <th className="px-4 py-3 font-semibold">Action</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {filteredProducts.map((product) => (
+                          <ProductRow
+                            key={product.id}
+                            product={product}
+                            onEdit={editProduct}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
-
-                  <Card className="hidden overflow-hidden md:block">
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[850px] text-left">
-                        <thead className="bg-page">
-                          <tr className="font-body text-xs uppercase tracking-wide text-muted">
-                            <th className="px-4 py-3 font-semibold">Product</th>
-                            <th className="px-4 py-3 font-semibold">Category</th>
-                            <th className="px-4 py-3 font-semibold">Price</th>
-                            <th className="px-4 py-3 font-semibold">Stock</th>
-                            <th className="px-4 py-3 font-semibold">Status</th>
-                            <th className="px-4 py-3 font-semibold">Action</th>
-                          </tr>
-                        </thead>
-
-                        <tbody>
-                          {filteredProducts.map((product) => (
-                            <ProductRow
-                              key={product.id}
-                              product={product}
-                            />
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </Card>
-                </>
-              )}
-            </section>
+                </Card>
+              </section>
+            )}
           </div>
         </main>
       </div>
