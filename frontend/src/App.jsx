@@ -1,27 +1,27 @@
 
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
-import '@fontsource/poppins/400.css';
-import '@fontsource/poppins/500.css';
-import '@fontsource/poppins/600.css';
-import '@fontsource/poppins/700.css';
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/inter/700.css';
+import Login from './pages/auth/Login.jsx';
+import Signup from './pages/auth/Signup.jsx';
+import BusinessOnboarding from './pages/onboarding/BusinessOnboarding.jsx';
+import Dashboard from './pages/dashboard/Dashboard.jsx';
+import Products from './pages/products/Products.jsx';
+import ProductForm from './pages/products/ProductForm.jsx';
 
-import './index.css';
-import App from './App.jsx';
-import { ThemeProvider } from './context/ThemeContext.jsx';
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+      <Route path="/onboarding" element={<BusinessOnboarding />} />
+      <Route path="/dashboard" element={<Dashboard />} />
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <ThemeProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </ThemeProvider>
-  </StrictMode>,
-);
+      <Route path="/products" element={<Products />} />
+      <Route path="/products/new" element={<ProductForm />} />
+      <Route path="/products/:id/edit" element={<ProductForm />} />
+
+      <Route path="*" element={<Navigate to="/login" replace />} />
+    </Routes>
+  );
+}
