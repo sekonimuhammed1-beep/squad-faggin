@@ -1,7 +1,10 @@
 
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
+
   content: ['./index.html', './src/**/*.{js,jsx}'],
+
   theme: {
     extend: {
       colors: {
@@ -16,6 +19,7 @@ export default {
         warning: '#F59E0B',
         danger: '#DC2626',
       },
+
       fontFamily: {
         heading: ['Poppins', 'system-ui', 'sans-serif'],
         body: ['Inter', 'system-ui', 'sans-serif'],
@@ -23,5 +27,6 @@ export default {
       },
     },
   },
+
   plugins: [],
 };
