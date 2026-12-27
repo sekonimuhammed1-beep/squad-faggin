@@ -12,6 +12,7 @@ import Inventory from './pages/inventory/Inventory.jsx';
 import Sales from './pages/sales/Sales.jsx';
 import Purchases from './pages/purchases/Purchases.jsx';
 import Assistant from './pages/assistant/Assistant.jsx';
+import Settings from './pages/settings/Settings.jsx';
 
 export default function App() {
   return (
@@ -35,7 +36,7 @@ export default function App() {
 
    <Route path="/assistant" element={<Assistant />} />
 
-      <Route path="/settings" element={<ModulePlaceholder module="settings" />} />
+      <Route path="/settings" element={<Settings />} />
 
       <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
