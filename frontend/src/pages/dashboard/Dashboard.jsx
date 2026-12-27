@@ -1,22 +1,11 @@
-
-import { useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
   Package,
-  Boxes,
   ShoppingCart,
-  ShoppingBag,
-  Bot,
-  Settings,
-  Menu,
-  X,
   Plus,
   TrendingUp,
   AlertTriangle,
   ArrowUpRight,
-  Sun,
-  Moon,
   Activity,
   ChevronRight,
 } from 'lucide-react';
@@ -24,8 +13,7 @@ import {
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Logo from '../../components/branding/Logo.jsx';
-import { useTheme } from '../../context/ThemeContext.jsx';
+import AppLayout from '../../components/layout/AppLayout.jsx';
 
 const DEMO_BUSINESS = { name: "Ada's Provisions" };
 
