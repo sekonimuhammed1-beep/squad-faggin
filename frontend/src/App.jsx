@@ -8,6 +8,7 @@ import Dashboard from './pages/dashboard/Dashboard.jsx';
 import Products from './pages/products/Products.jsx';
 import ProductForm from './pages/products/ProductForm.jsx';
 import ModulePlaceholder from './pages/ModulePlaceholder.jsx';
+import Inventory from './pages/inventory/Inventory.jsx';
 
 export default function App() {
   return (
@@ -23,7 +24,8 @@ export default function App() {
       <Route path="/products/new" element={<ProductForm />} />
       <Route path="/products/:id/edit" element={<ProductForm />} />
 
-      <Route path="/inventory" element={<ModulePlaceholder module="inventory" />} />
+      <Route path="/inventory" element={<Inventory />} />
+
       <Route path="/sales" element={<ModulePlaceholder module="sales" />} />
       <Route path="/purchases" element={<ModulePlaceholder module="purchases" />} />
       <Route path="/assistant" element={<ModulePlaceholder module="assistant" />} />
