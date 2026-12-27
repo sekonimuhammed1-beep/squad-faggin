@@ -11,6 +11,7 @@ import ModulePlaceholder from './pages/ModulePlaceholder.jsx';
 import Inventory from './pages/inventory/Inventory.jsx';
 import Sales from './pages/sales/Sales.jsx';
 import Purchases from './pages/purchases/Purchases.jsx';
+import Assistant from './pages/assistant/Assistant.jsx';
 
 export default function App() {
   return (
@@ -32,7 +33,8 @@ export default function App() {
 
       <Route path="/purchases" element={<Purchases />} />
 
-      <Route path="/assistant" element={<ModulePlaceholder module="assistant" />} />
+   <Route path="/assistant" element={<Assistant />} />
+
       <Route path="/settings" element={<ModulePlaceholder module="settings" />} />
 
       <Route path="*" element={<Navigate to="/login" replace />} />
