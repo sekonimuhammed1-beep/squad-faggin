@@ -162,6 +162,9 @@ export default function AppLayout({ children }) {
 
           <ThemeToggle />
         </header>
+<div className="hidden justify-end px-8 pt-5 lg:flex">
+  <ThemeToggle />
+</div>
 
         {/* Page content */}
         <main className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
