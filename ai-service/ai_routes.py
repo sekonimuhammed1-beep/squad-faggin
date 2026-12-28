@@ -11,9 +11,17 @@ import secrets
 
 from typing import Dict, Any, List
 
-from fastapi import APIRouter, HTTPException, Header, Depends
+from fastapi import (
+    APIRouter,
+    HTTPException,
+    Header,
+    Depends,
+    Query,
+)
+
 from pydantic import BaseModel, Field, field_validator
 from starlette import status
+
 
 # --------------------------------------------------
 # Module imports
@@ -40,6 +48,7 @@ llm_mod = importlib.import_module("llm")
 generate_answer = llm_mod.generate_answer
 is_enabled = llm_mod.is_enabled
 
+
 # --------------------------------------------------
 # Configuration
 # --------------------------------------------------
@@ -50,6 +59,7 @@ logger = logging.getLogger("squad-faggin-ai")
 
 INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "")
 
+
 # --------------------------------------------------
 # Internal authentication
 # --------------------------------------------------
@@ -57,10 +67,14 @@ INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "")
 def verify_internal_key(
     x_internal_key: str | None = Header(default=None),
 ):
-    """Allow requests only from the authenticated Express backend."""
+    """
+    Allow requests only from the authenticated Express backend.
+    """
 
     if not INTERNAL_API_KEY:
-        logger.error("INTERNAL_API_KEY is not configured")
+        logger.error(
+            "INTERNAL_API_KEY is not configured"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -84,9 +98,21 @@ def verify_internal_key(
 # --------------------------------------------------
 
 class AskRequest(BaseModel):
-    question: str = Field(min_length=1, max_length=2000)
-    business_id: str = Field(min_length=1, max_length=128)
-    user_id: str | None = Field(default=None, max_length=128)
+
+    question: str = Field(
+        min_length=1,
+        max_length=2000
+    )
+
+    business_id: str = Field(
+        min_length=1,
+        max_length=128
+    )
+
+    user_id: str | None = Field(
+        default=None,
+        max_length=128
+    )
 
     @field_validator("question", "business_id")
     @classmethod
@@ -104,16 +130,24 @@ class AskRequest(BaseModel):
 # --------------------------------------------------
 
 def get_business_data(business_id: str):
-    """Retrieve verified, read-only business analytics."""
+    """
+    Retrieve verified, read-only business analytics.
+    """
 
     try:
         overview = get_analytics_overview(business_id)
-        alerts = get_stock_alerts(business_id, limit=5)
+
+        alerts = get_stock_alerts(
+            business_id,
+            limit=5
+        )
 
         return overview, alerts
 
     except Exception:
-        logger.exception("Failed to retrieve business analytics")
+        logger.exception(
+            "Failed to retrieve business analytics"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -125,8 +159,15 @@ def get_business_data(business_id: str):
 # LLM helper
 # --------------------------------------------------
 
-def try_llm(question: str, business_id: str, user_id: str = ""):
-    """Attempt LLM generation; return None when unavailable."""
+def try_llm(
+    question: str,
+    business_id: str,
+    user_id: str = "",
+):
+    """
+    Attempt LLM generation.
+    Return None when unavailable.
+    """
 
     if not is_enabled():
         return None
@@ -151,12 +192,24 @@ def try_llm(question: str, business_id: str, user_id: str = ""):
 # --------------------------------------------------
 
 def build_database_answer(overview, alerts):
+
     parts: List[str] = []
 
     if overview:
-        revenue = overview.get("revenue_last_30d", 0) or 0
-        profit = overview.get("gross_profit_last_30d", 0) or 0
-        currency = overview.get("currency", "NGN")
+        revenue = overview.get(
+            "revenue_last_30d",
+            0
+        ) or 0
+
+        profit = overview.get(
+            "gross_profit_last_30d",
+            0
+        ) or 0
+
+        currency = overview.get(
+            "currency",
+            "NGN"
+        )
 
         parts.append(
             f"Revenue (last 30 days): {revenue} {currency}. "
@@ -164,10 +217,26 @@ def build_database_answer(overview, alerts):
         )
 
     for alert in alerts or []:
-        name = alert.get("product_name", "product")
-        quantity = alert.get("quantity_on_hand", 0)
-        stock_status = alert.get("stock_status", "unknown")
-        reorder = alert.get("reorder_level", 0)
+
+        name = alert.get(
+            "product_name",
+            "product"
+        )
+
+        quantity = alert.get(
+            "quantity_on_hand",
+            0
+        )
+
+        stock_status = alert.get(
+            "stock_status",
+            "unknown"
+        )
+
+        reorder = alert.get(
+            "reorder_level",
+            0
+        )
 
         parts.append(
             f"{name} is {stock_status} "
@@ -190,31 +259,51 @@ def build_database_answer(overview, alerts):
     dependencies=[Depends(verify_internal_key)],
 )
 def ask(payload: AskRequest):
+
     """Answer questions using verified business data."""
 
     question = payload.question
     business_id = payload.business_id
     user_id = payload.user_id or ""
 
-    logger.info("AI question received for business %s", business_id)
+    logger.info(
+        "AI question received for business %s",
+        business_id
+    )
 
-    # Attempt LLM first
-    llm_answer = try_llm(question, business_id, user_id)
+    # Attempt LLM first.
+    llm_answer = try_llm(
+        question,
+        business_id,
+        user_id
+    )
 
     if llm_answer:
+
         return {
             "answer": llm_answer,
             "source": "llm",
             "question": question,
-            "llm_provider": os.getenv("LLM_PROVIDER", "none"),
-            "llm_model": os.getenv("LLM_MODEL", "placeholder"),
+            "llm_provider": os.getenv(
+                "LLM_PROVIDER",
+                "none"
+            ),
+            "llm_model": os.getenv(
+                "LLM_MODEL",
+                "placeholder"
+            ),
         }
 
-    # Database fallback
-    overview, alerts = get_business_data(business_id)
+    # Database fallback.
+    overview, alerts = get_business_data(
+        business_id
+    )
 
     return {
-        "answer": build_database_answer(overview, alerts),
+        "answer": build_database_answer(
+            overview,
+            alerts
+        ),
         "source": "database_fallback",
         "question": question,
     }
@@ -230,9 +319,18 @@ def ask(payload: AskRequest):
     dependencies=[Depends(verify_internal_key)],
 )
 def insights(
-    business_id: str = Field(min_length=1, max_length=128),
-    user_id: str = "",
+    business_id: str = Query(
+        ...,
+        min_length=1,
+        max_length=128
+    ),
+
+    user_id: str = Query(
+        default="",
+        max_length=128
+    ),
 ):
+
     """Return business insights."""
 
     business_id = business_id.strip()
@@ -243,6 +341,7 @@ def insights(
             detail="business_id is required",
         )
 
+    # Attempt LLM generation.
     llm_answer = try_llm(
         f"Give me key business insights for business {business_id}",
         business_id,
@@ -250,6 +349,7 @@ def insights(
     )
 
     if llm_answer:
+
         return {
             "insights": [
                 {
@@ -261,14 +361,29 @@ def insights(
             "business_id": business_id,
         }
 
-    overview, alerts = get_business_data(business_id)
+    # Database fallback.
+    overview, alerts = get_business_data(
+        business_id
+    )
 
     insights_list: List[Dict[str, Any]] = []
 
     if overview:
-        revenue = overview.get("revenue_last_30d", 0) or 0
-        profit = overview.get("gross_profit_last_30d", 0) or 0
-        currency = overview.get("currency", "NGN")
+
+        revenue = overview.get(
+            "revenue_last_30d",
+            0
+        ) or 0
+
+        profit = overview.get(
+            "gross_profit_last_30d",
+            0
+        ) or 0
+
+        currency = overview.get(
+            "currency",
+            "NGN"
+        )
 
         insights_list.append({
             "type": "revenue",
@@ -279,6 +394,7 @@ def insights(
         })
 
     for alert in alerts or []:
+
         insights_list.append({
             "type": "stock_alert",
             "message": (
@@ -306,8 +422,13 @@ def insights(
     dependencies=[Depends(verify_internal_key)],
 )
 def restock_recommendations(
-    business_id: str = Field(min_length=1, max_length=128),
+    business_id: str = Query(
+        ...,
+        min_length=1,
+        max_length=128
+    ),
 ):
+
     """Return read-only restocking recommendations."""
 
     business_id = business_id.strip()
@@ -319,7 +440,10 @@ def restock_recommendations(
         )
 
     try:
-        recommendations = get_restock_recommendations(business_id)
+
+        recommendations = get_restock_recommendations(
+            business_id
+        )
 
         return {
             "recommendations": recommendations or [],
@@ -328,7 +452,9 @@ def restock_recommendations(
         }
 
     except Exception:
-        logger.exception("Failed to retrieve restock recommendations")
+        logger.exception(
+            "Failed to retrieve restock recommendations"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
