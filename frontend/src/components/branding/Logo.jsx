@@ -1,17 +1,5 @@
 
-/**
- * Ọja IQ logo.
- *
- * Props
- * - variant: "full" | "mark" (default: "full")
- * - surface: "light" | "dark" | "mono" | "mono-white"
- *   Describes the background the logo is placed on.
- * - size: "sm" | "md" | "lg" (default: "md")
- * - alt: accessible name (default: "Ọja IQ")
- * - className: optional classes merged onto the image.
- *
- * Assets are served from /logos/ and stored under frontend/public/logos/.
- */
+import { useTheme } from '../../theme.jsx';
 
 const FULL_ASSETS = {
   light: '/logos/primary-light.svg',
@@ -24,20 +12,19 @@ const MARK_ASSETS = {
   light: '/logos/symbol-light.svg',
   dark: '/logos/symbol-dark.svg',
   mono: '/logos/symbol-mono.svg',
-  // No dedicated white-only symbol asset exists.
   'mono-white': '/logos/symbol-light.svg',
 };
 
 const FULL_SIZES = {
-  sm: 'h-8',
-  md: 'h-10',
-  lg: 'h-14',
+  sm: 'h-10 w-auto max-w-[180px]',
+  md: 'h-12 w-auto max-w-[220px]',
+  lg: 'h-16 w-auto max-w-[280px]',
 };
 
 const MARK_SIZES = {
-  sm: 'h-6',
-  md: 'h-8',
-  lg: 'h-10',
+  sm: 'h-6 w-auto',
+  md: 'h-8 w-auto',
+  lg: 'h-10 w-auto',
 };
 
 function resolveSrc(variant, surface, size) {
@@ -54,29 +41,30 @@ function resolveSrc(variant, surface, size) {
 
 export default function Logo({
   variant = 'full',
-  surface = 'light',
+  surface = 'auto',
   size = 'md',
   alt = 'Ọja IQ',
   className = '',
   ...rest
 }) {
-  const src = resolveSrc(variant, surface, size);
+  const { dark } = useTheme();
+
+  const resolvedSurface =
+    surface === 'auto' ? (dark ? 'dark' : 'light') : surface;
+
+  const src = resolveSrc(variant, resolvedSurface, size);
 
   const sizeClass =
     variant === 'mark'
       ? MARK_SIZES[size] || MARK_SIZES.md
       : FULL_SIZES[size] || FULL_SIZES.md;
 
-  const classes = ['object-contain', sizeClass, className]
-    .filter(Boolean)
-    .join(' ');
-
   return (
     <img
       {...rest}
       src={src}
       alt={alt}
-      className={classes}
+      className={`block shrink-0 object-contain ${sizeClass} ${className}`}
     />
   );
 }

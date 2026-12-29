@@ -8,7 +8,7 @@ import Checkbox from '../../components/ui/Checkbox.jsx';
 import Logo from '../../components/branding/Logo.jsx';
 import {
   apiRequest,
-  setAccessToken,
+  setSession,
   clearAccessToken,
 } from '../../lib/api.js';
 
@@ -49,6 +49,8 @@ export default function Login() {
     setLoading(true);
 
     try {
+      clearAccessToken();
+
       const data = await apiRequest('/auth/login', {
         method: 'POST',
         body: JSON.stringify({
@@ -57,7 +59,7 @@ export default function Login() {
         }),
       });
 
-      setAccessToken(data.access_token);
+      setSession(data);
 
       let currentUser;
 
@@ -74,7 +76,6 @@ export default function Login() {
       }
 
       navigate('/dashboard');
-      return;
     } catch (error) {
       setStatus(error.message || 'Login failed. Please try again.');
     } finally {
@@ -99,7 +100,7 @@ export default function Login() {
       <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex justify-center lg:hidden">
-            <Logo variant="full" surface="light" size="md" />
+            <Logo variant="full" surface="auto" size="lg" />
           </div>
 
           <h1 className="font-heading text-2xl font-bold text-navy sm:text-3xl">

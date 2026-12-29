@@ -38,6 +38,35 @@ const UNITS = [
   'crate',
 ];
 
+const selectClass = [
+  'h-11 w-full rounded-lg border border-silver bg-white px-3',
+  'font-body text-sm text-navy transition-colors duration-200',
+  'placeholder:text-muted/60',
+  'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30',
+  'dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100',
+  'dark:placeholder:text-slate-500',
+  'dark:focus:border-brand',
+].join(' ');
+
+const textareaClass = [
+  'w-full rounded-lg border border-silver bg-white px-3 py-2.5',
+  'font-body text-sm text-navy transition-colors duration-200',
+  'placeholder:text-muted/60',
+  'focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30',
+  'dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100',
+  'dark:placeholder:text-slate-500',
+  'dark:focus:border-brand',
+].join(' ');
+
+const labelClass =
+  'mb-1.5 block font-body text-sm font-medium text-navy dark:text-slate-200';
+
+const headingClass =
+  'font-heading text-base font-semibold text-navy dark:text-slate-100';
+
+const pageClass =
+  'min-h-screen bg-page px-4 py-6 transition-colors duration-200 dark:bg-slate-950 sm:px-6 sm:py-8 lg:px-8';
+
 export default function ProductForm() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -134,7 +163,8 @@ export default function ProductForm() {
         !Number.isFinite(value) ||
         value < 0
       ) {
-        nextErrors[field] = `${label} must be a valid non-negative number.`;
+        nextErrors[field] =
+          `${label} must be a valid non-negative number.`;
       }
     });
 
@@ -142,7 +172,8 @@ export default function ProductForm() {
       form.image_url.trim() &&
       !/^https?:\/\/.+/i.test(form.image_url.trim())
     ) {
-      nextErrors.image_url = 'Enter a valid HTTP or HTTPS image URL.';
+      nextErrors.image_url =
+        'Enter a valid HTTP or HTTPS image URL.';
     }
 
     setErrors(nextErrors);
@@ -200,8 +231,8 @@ export default function ProductForm() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page px-4">
-        <p className="font-body text-sm text-muted">
+      <main className="flex min-h-screen items-center justify-center bg-page transition-colors duration-200 dark:bg-slate-950">
+        <p className="font-body text-sm text-muted dark:text-slate-400">
           Loading product...
         </p>
       </main>
@@ -210,14 +241,16 @@ export default function ProductForm() {
 
   if (isEditing && errorMessage && !form.name) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-page px-4">
+      <main className="flex min-h-screen items-center justify-center bg-page px-4 dark:bg-slate-950">
         <Card className="w-full max-w-md p-6 text-center">
-          <h1 className="font-heading text-lg font-bold text-navy">
+          <h1 className="font-heading text-lg font-bold text-navy dark:text-slate-100">
             Unable to load product
           </h1>
+
           <p className="mt-2 font-body text-sm text-danger">
             {errorMessage}
           </p>
+
           <Link
             to="/products"
             className="mt-5 inline-flex items-center gap-2 font-body text-sm font-medium text-brand"
@@ -231,14 +264,14 @@ export default function ProductForm() {
   }
 
   return (
-    <main className="min-h-screen bg-page px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-3xl">
-        <header className="mb-7 flex items-center justify-between">
-          <Logo variant="full" surface="light" size="md" />
+    <main className={pageClass}>
+      <div className="mx-auto w-full max-w-3xl">
+        <header className="mb-7 flex items-center justify-between gap-3">
+          <Logo variant="full" size="md" />
 
           <Link
             to="/products"
-            className="inline-flex items-center gap-2 font-body text-sm font-medium text-muted hover:text-navy"
+            className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 font-body text-sm font-medium text-muted transition-colors hover:bg-slate-100 hover:text-navy dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
           >
             <ArrowLeft size={16} />
             Back
@@ -247,16 +280,16 @@ export default function ProductForm() {
 
         <div className="mb-6">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-brand/10 p-3 text-brand">
+            <div className="shrink-0 rounded-xl bg-brand/10 p-3 text-brand">
               <Package size={24} />
             </div>
 
-            <div>
-              <h1 className="font-heading text-2xl font-bold text-navy">
+            <div className="min-w-0">
+              <h1 className="font-heading text-2xl font-bold text-navy dark:text-slate-100">
                 {isEditing ? 'Edit product' : 'Add new product'}
               </h1>
 
-              <p className="mt-1 font-body text-sm text-muted">
+              <p className="mt-1 font-body text-sm text-muted dark:text-slate-400">
                 {isEditing
                   ? 'Update your product information.'
                   : 'Enter the details of the product you want to add.'}
@@ -266,9 +299,9 @@ export default function ProductForm() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
-          <Card className="space-y-6 p-5 sm:p-7">
+          <Card className="space-y-6 border border-silver/70 p-5 transition-colors duration-200 dark:border-slate-700 sm:p-7">
             <section>
-              <h2 className="font-heading text-base font-semibold text-navy">
+              <h2 className={headingClass}>
                 Basic information
               </h2>
 
@@ -314,10 +347,7 @@ export default function ProductForm() {
                 />
 
                 <div>
-                  <label
-                    htmlFor="unit"
-                    className="mb-1.5 block font-body text-sm font-medium text-navy"
-                  >
+                  <label htmlFor="unit" className={labelClass}>
                     Unit *
                   </label>
 
@@ -326,7 +356,7 @@ export default function ProductForm() {
                     name="unit"
                     value={form.unit}
                     onChange={updateField}
-                    className="h-10 w-full rounded-lg border border-silver bg-white px-3 font-body text-sm text-navy focus:outline-none focus:ring-2 focus:ring-brand"
+                    className={selectClass}
                   >
                     {UNITS.map((unit) => (
                       <option key={unit} value={unit}>
@@ -343,10 +373,7 @@ export default function ProductForm() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="description"
-                    className="mb-1.5 block font-body text-sm font-medium text-navy"
-                  >
+                  <label htmlFor="description" className={labelClass}>
                     Description
                   </label>
 
@@ -358,16 +385,16 @@ export default function ProductForm() {
                     value={form.description}
                     onChange={updateField}
                     placeholder="Describe this product..."
-                    className="w-full rounded-lg border border-silver bg-white px-3 py-2 font-body text-sm text-navy placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-brand"
+                    className={textareaClass}
                   />
                 </div>
               </div>
             </section>
 
-            <div className="border-t border-silver" />
+            <div className="border-t border-silver dark:border-slate-700" />
 
             <section>
-              <h2 className="font-heading text-base font-semibold text-navy">
+              <h2 className={headingClass}>
                 Pricing and stock settings
               </h2>
 
@@ -410,18 +437,18 @@ export default function ProductForm() {
                 />
               </div>
 
-              <div className="mt-4 rounded-lg border border-brand/20 bg-brand/5 p-3">
-                <p className="font-body text-xs leading-5 text-navy">
+              <div className="mt-4 rounded-lg border border-brand/20 bg-brand/5 p-3 dark:border-brand/30 dark:bg-brand/10">
+                <p className="font-body text-xs leading-5 text-navy dark:text-slate-200">
                   New products start with zero stock. Add opening stock later
                   through Purchases or Inventory Adjustments.
                 </p>
               </div>
             </section>
 
-            <div className="border-t border-silver" />
+            <div className="border-t border-silver dark:border-slate-700" />
 
             <section>
-              <h2 className="font-heading text-base font-semibold text-navy">
+              <h2 className={headingClass}>
                 Product image
               </h2>
 
@@ -440,7 +467,7 @@ export default function ProductForm() {
             </section>
 
             {isEditing && (
-              <label className="flex items-center gap-3 border-t border-silver pt-4 font-body text-sm text-navy">
+              <label className="flex cursor-pointer items-center gap-3 border-t border-silver pt-4 font-body text-sm text-navy dark:border-slate-700 dark:text-slate-200">
                 <input
                   type="checkbox"
                   name="is_active"
@@ -461,7 +488,7 @@ export default function ProductForm() {
               </div>
             )}
 
-            <div className="flex flex-col-reverse gap-3 border-t border-silver pt-5 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-3 border-t border-silver pt-5 dark:border-slate-700 sm:flex-row sm:justify-end">
               <Button
                 variant="secondary"
                 type="button"

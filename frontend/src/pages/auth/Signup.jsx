@@ -6,7 +6,7 @@ import Input from '../../components/ui/Input.jsx';
 import PasswordInput from '../../components/ui/PasswordInput.jsx';
 import Checkbox from '../../components/ui/Checkbox.jsx';
 import Logo from '../../components/branding/Logo.jsx';
-import { apiRequest, setAccessToken } from '../../lib/api.js';
+import { apiRequest, setSession, clearAccessToken } from '../../lib/api.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -69,16 +69,19 @@ export default function Signup() {
     setLoading(true);
 
     try {
+      clearAccessToken();
+
       const data = await apiRequest('/auth/register', {
         method: 'POST',
         body: JSON.stringify({
+          full_name: fullName.trim(),
           email: email.trim().toLowerCase(),
           password,
         }),
       });
 
-      if (data.access_token) {
-        setAccessToken(data.access_token);
+      if (data.access_token && data.refresh_token) {
+        setSession(data);
         navigate('/onboarding');
         return;
       }
@@ -144,7 +147,7 @@ export default function Signup() {
     <main className="bg-page lg:grid lg:grid-cols-2">
       <div className="hidden items-center justify-center bg-navy p-8 lg:flex">
         <div className="flex max-w-sm flex-col items-center text-center">
-          <Logo variant="full" surface="dark" size="lg" />
+          <Logo variant="full" surface="auto" size="lg" />
           <p className="mt-6 font-heading text-lg text-white">
             Smart inventory for Nigerian retailers.
           </p>

@@ -13,11 +13,14 @@ import '@fontsource/inter/700.css';
 
 import './index.css';
 import App from './App.jsx';
+import { ThemeProvider } from './theme.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
 );

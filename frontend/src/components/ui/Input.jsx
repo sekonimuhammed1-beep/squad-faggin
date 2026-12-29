@@ -21,8 +21,12 @@ export default function Input({
     'w-full rounded-lg border bg-white font-body text-sm text-navy',
     'h-10 px-3 placeholder:text-muted/60',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1',
-    'disabled:opacity-60 disabled:cursor-not-allowed',
-    error ? 'border-danger focus-visible:ring-danger' : 'border-silver',
+    'disabled:cursor-not-allowed disabled:opacity-60',
+    'dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100',
+    'dark:placeholder:text-slate-500 dark:focus-visible:ring-offset-slate-900',
+    error
+      ? 'border-danger focus-visible:ring-danger'
+      : 'border-silver dark:border-slate-700',
     trailing ? 'pr-10' : '',
     className,
   ]
@@ -34,7 +38,7 @@ export default function Input({
       {label && (
         <label
           htmlFor={inputId}
-          className="mb-1.5 block text-sm font-medium text-navy font-body"
+          className="mb-1.5 block font-body text-sm font-medium text-navy dark:text-slate-200"
         >
           {label}
         </label>
@@ -57,11 +61,11 @@ export default function Input({
       </div>
 
       {error ? (
-        <p id={errorId} className="mt-1.5 text-xs text-danger font-body">
+        <p id={errorId} className="mt-1.5 font-body text-xs text-danger">
           {error}
         </p>
       ) : helperText ? (
-        <p id={helperId} className="mt-1.5 text-xs text-muted font-body">
+        <p id={helperId} className="mt-1.5 font-body text-xs text-muted dark:text-slate-400">
           {helperText}
         </p>
       ) : null}

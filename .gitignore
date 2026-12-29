@@ -158,3 +158,20 @@ vite.config.ts.timestamp-*
 
 # squad-faggin additions (already covered above, kept explicit)
 # .env and node_modules/ are ignored globally in this file
+
+# Python / FastAPI
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local development
+.vscode/
+
+# AI test artifacts and local data
+ai-service/*.txt
+ai-service/*.csv
+ai-service/*.docx
+
+!ai-service/requirements.txt

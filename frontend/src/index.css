@@ -1,14 +1,59 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================
+   GLOBAL THEME VARIABLES
+======================================== */
+
+:root {
+  color-scheme: light;
+
+  --app-bg: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-secondary: #F8FAFC;
+  --text-primary: #172033;
+  --text-secondary: #64748B;
+  --border: #E2E8F0;
+  --input-bg: #FFFFFF;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  --app-bg: #0B1120;
+  --surface: #151E2E;
+  --surface-secondary: #1B2738;
+  --text-primary: #F1F5F9;
+  --text-secondary: #A0AEC0;
+  --border: #2D3A4F;
+  --input-bg: #151E2E;
+}
+
+/* ========================================
+   BASE STYLES
+======================================== */
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    background-color: var(--app-bg);
   }
 
   body {
-    @apply bg-page text-navy font-body antialiased;
+    @apply font-body antialiased;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+
+  #root {
+    min-height: 100vh;
+    background-color: var(--app-bg);
+    color: var(--text-primary);
   }
 
   h1,
@@ -18,9 +63,75 @@
   h5,
   h6 {
     @apply font-heading;
+    color: var(--text-primary);
   }
 
   button {
     @apply font-heading;
+  }
+
+  input,
+  textarea,
+  select {
+    color: var(--text-primary);
+    background-color: var(--input-bg);
+    border-color: var(--border);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.8;
+  }
+
+  table {
+    color: var(--text-primary);
+  }
+}
+
+/* ========================================
+   REUSABLE THEME UTILITIES
+======================================== */
+
+@layer components {
+  .theme-surface {
+    background-color: var(--surface);
+    border-color: var(--border);
+    color: var(--text-primary);
+  }
+
+  .theme-surface-secondary {
+    background-color: var(--surface-secondary);
+    color: var(--text-primary);
+  }
+
+  .theme-text {
+    color: var(--text-primary);
+  }
+
+  .theme-muted {
+    color: var(--text-secondary);
+  }
+
+  .theme-border {
+    border-color: var(--border);
+  }
+}
+
+/* ========================================
+   DARK MODE OVERRIDES
+======================================== */
+
+@layer utilities {
+  .dark .bg-page {
+    background-color: var(--app-bg);
+  }
+
+  .dark .text-navy {
+    color: var(--text-primary);
+  }
+
+  .dark .text-muted {
+    color: var(--text-secondary);
   }
 }

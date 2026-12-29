@@ -5,14 +5,21 @@ const baseClasses = [
   'transition-colors duration-150',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2',
   'disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none',
+  'dark:focus-visible:ring-offset-slate-900',
 ].join(' ');
 
 const variantClasses = {
-  primary: 'bg-brand text-white hover:bg-brand/90 active:bg-brand/80',
+  primary:
+    'bg-brand text-white hover:bg-brand/90 active:bg-brand/80',
+
   secondary:
-    'bg-white text-navy border border-silver hover:bg-silver/40 active:bg-silver/60',
-  ghost: 'bg-transparent text-navy hover:bg-silver/40 active:bg-silver/60',
-  danger: 'bg-danger text-white hover:bg-danger/90 active:bg-danger/80',
+    'bg-white text-navy border border-silver hover:bg-silver/40 active:bg-silver/60 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-700 dark:active:bg-slate-600',
+
+  ghost:
+    'bg-transparent text-navy hover:bg-silver/40 active:bg-silver/60 dark:text-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-700',
+
+  danger:
+    'bg-danger text-white hover:bg-danger/90 active:bg-danger/80',
 };
 
 const sizeClasses = {
@@ -40,7 +47,12 @@ export default function Button({
     .join(' ');
 
   return (
-    <button type={type} disabled={disabled} className={classes} {...rest}>
+    <button
+      type={type}
+      disabled={disabled}
+      className={classes}
+      {...rest}
+    >
       {children}
     </button>
   );
